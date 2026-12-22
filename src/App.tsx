@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { loadGame, MAX_HEALTH, newGame, play, saveGame, type Card, type Game } from './game'
+import { BookOpen, Plus, RotateCcw, Heart, Sword, Layers, Archive, Forward, ScrollText, Swords, SkipForward, Skull, FlaskConical, Spade } from 'lucide-react'
+import '@fontsource-variable/dm-sans'
 import './App.css'
 import OfflineStatus from './OfflineStatus'
 
@@ -20,19 +22,13 @@ function artworkForCard(card: Card) {
 
 function CardFace({ card }: { card: Card }) {
   const suit = card.suit === '♦' ? 'diamond' : card.suit === '♥' ? 'heart' : 'black'
-  function corner(bottom: boolean) {
-    return (
-      <span className={`card-corner card-corner--${suit}${bottom ? ' card-corner-bottom' : ''}`} aria-hidden>
-        <span className="card-rank">{card.rank}</span>
-        <span className={`card-suit card-suit--${suit}`}>{card.suit}</span>
-      </span>
-    )
-  }
+  const Symbol = card.type === 'monster' ? Skull : card.type === 'weapon' ? Sword : FlaskConical
   return <>
     <img className="card-art" src={artworkForCard(card)} alt="" draggable={false} />
-    {corner(false)}
-    <span className="card-type">{card.type.toUpperCase()}</span>
-    {corner(true)}
+    <span className={`card-corner card-corner--${suit}`} aria-hidden>
+      <span>{card.rank}</span><span className="card-suit">{card.suit}</span>
+    </span>
+    <span className="card-type"><Symbol size={16} />{card.type}</span>
   </>
 }
 
@@ -44,9 +40,10 @@ function roomHint(state: Game) {
     ? 'Room avoided. Continue to deal the next room.'
     : 'Room complete. The last card carries forward.'
   const remaining = state.roomTarget - state.resolvedThisRoom - state.selectedCardIds.length
-  if (!remaining) return 'Ready to face your selected cards.'
+  if (!remaining) return 'Cards will resolve in the order shown.'
   if (!state.deck.length && state.room.length < 4) return 'Final room. Face all remaining cards to clear the dungeon.'
-  return `Select ${remaining} more card${remaining === 1 ? '' : 's'}, then face them. The rest carries forward.`
+  if (!state.selectedCardIds.length) return 'Choose 3 cards in order. The fourth carries over.'
+  return `Choose ${remaining} more card${remaining === 1 ? '' : 's'}.`
 }
 
 export default function App() {
@@ -81,13 +78,13 @@ export default function App() {
     <div className="page-shell">
       <header className="topbar">
         <a className="wordmark" href="#" aria-label="Scoundrel home">
-          <span>Scoundrel</span>
+          <Spade size={30} fill="currentColor" /><span>Scoundrel</span>
         </a>
         <div className="topbar-right">
-          <button className="button button-primary topbar-button" id="new-game-button" ref={fresh} onClick={() => setGame(newGame())} type="button">New game</button>
-          <button className="button button-outline topbar-button" id="restart-button" onClick={restart} type="button">Restart</button>
+          <button className="button button-primary topbar-button" id="new-game-button" ref={fresh} onClick={() => setGame(newGame())} type="button"><Plus size={17} />New game</button>
+          <button className="button button-outline topbar-button" id="restart-button" onClick={restart} type="button"><RotateCcw size={16} />Restart</button>
           <button className="button button-outline topbar-button" id="help-button" onClick={() => rules.current?.showModal()} type="button" aria-haspopup="dialog">
-            How to Play
+            <BookOpen size={16} />How to play
           </button>
         </div>
       </header>
@@ -96,62 +93,62 @@ export default function App() {
         <section className="dashboard" aria-label="Game status">
           <div className="stat health-stat">
             <div className="stat-topline">
-              <span className="stat-label">Health</span>
+              <span className="stat-label"><Heart size={15} />Health</span>
+              <span className="health-reading" aria-hidden="true"><span id="health-value">{health}</span><span className="health-max"> / 20</span></span>
             </div>
             <div className="health-track" role="progressbar" aria-label="Health" aria-valuemin={0} aria-valuemax={MAX_HEALTH} aria-valuenow={health} id="health-bar">
               <span className="health-fill" id="health-fill" style={{ width: `${health / MAX_HEALTH * 100}%`, background: health <= 6 ? 'var(--red)' : 'var(--health)' }}></span>
-              <span className="health-reading" aria-hidden="true"><span id="health-value">{health}</span><span className="health-max"> / 20</span></span>
             </div>
           </div>
           <div className="stat weapon-stat">
-            <span className="stat-label">Weapon</span>
+            <span className="stat-label"><Sword size={15} />Weapon</span>
             <div className="weapon-reading" id="weapon-reading">
               {weapon ? <>
                 <span className="weapon-symbol" id="weapon-value" aria-label={`Diamond ${weapon.card.value}`}>
                   <span className="weapon-suit">♦</span><span>{weapon.card.value}</span>
                 </span>
                 <span className="weapon-history" id="weapon-history">
-                  {weapon.lastDefeated === null ? 'Any monster · no trophies' : `Last defeated ≤ ${weapon.lastDefeated}`}
+                  {weapon.lastDefeated === null ? 'Any monster' : `Limit ${weapon.lastDefeated}`}
                 </span>
               </> : <>
-                <span className="weapon-empty" id="weapon-value">—</span>
-                <span className="weapon-history" id="weapon-history">No weapon</span>
+                <span className="weapon-history" id="weapon-history">Bare hands</span>
               </>}
             </div>
           </div>
-          <div className="stat">
-            <span className="stat-label">Turn</span>
-            <div className="stat-reading"><span id="turn-value">{String(turn).padStart(2, '0')}</span><span className="stat-suffix" id="room-progress">{gameOver ? ' · done' : continuePending ? ' · ready' : ''}</span></div>
-          </div>
           <div className="stat deck-stat">
-            <span className="stat-label">Deck</span>
-            <div className="stat-reading"><span id="deck-count">{game.deck.length}</span><span className="stat-suffix"> cards</span></div>
+            <span className="stat-label"><Layers size={15} />Deck</span>
+            <div className="stat-reading"><span id="deck-count">{game.deck.length}</span></div>
           </div>
           <div className="stat discard-stat">
-            <span className="stat-label">Discard</span>
-            <div className="stat-reading"><span id="discard-count">{game.discard.length}</span><span className="stat-suffix"> cards</span></div>
+            <span className="stat-label"><Archive size={15} />Discard</span>
+            <div className="stat-reading"><span id="discard-count">{game.discard.length}</span></div>
           </div>
           <div className="stat carry-stat">
-            <span className="stat-label">Carry</span>
+            <span className="stat-label"><Forward size={15} />Carry</span>
             <div className="stat-reading" id="carry-value">{carry}</div>
           </div>
         </section>
 
         <section className="game-panel" aria-labelledby="room-heading">
-          <h2 className="visually-hidden" id="room-heading">The room</h2>
+          <div className="room-heading">
+            <h2 id="room-heading">Turn <span id="turn-value">{String(turn).padStart(2, '0')}</span></h2>
+            <p className="room-hint" id="room-hint" aria-live="polite">{roomHint(game)}</p>
+          </div>
           <div className="room-grid" id="room-grid" aria-label="Cards in the current room">
             {room.map((card, index) => {
-              const selected = selectedCardIds.includes(card.id)
+              const order = selectedCardIds.indexOf(card.id) + 1
+              const selected = order > 0
               return (
                 <button key={card.id} type="button" data-card-id={card.id}
                   ref={index === 0 ? firstCard : undefined}
                   className={`room-card ${card.type}${selected ? ' is-selected' : ''}`}
                   style={{ animationDelay: `${index * 55}ms` }}
-                  aria-label={`${selected ? 'Selected' : 'Select'} ${cardLabel(card)}`}
+                  aria-label={`${selected ? `Selected ${order},` : 'Select'} ${cardLabel(card)}`}
                   aria-pressed={selected}
                   disabled={!!gameOver || continuePending}
                   onClick={() => setGame(play(game, { type: 'select', id: card.id }))}>
                   <CardFace card={card} />
+                  {selected && <span className="selection-order" aria-hidden>{order}</span>}
                 </button>
               )
             })}
@@ -163,11 +160,11 @@ export default function App() {
               <div className="room-actions">
                 <button className="button button-primary" id="face-button" type="button"
                   disabled={selectedCardIds.length !== needed} onClick={() => setGame(play(game, { type: 'face' }))}>
-                  Face selected <span id="selection-count">({selectedCardIds.length}/{needed})</span>
+                  <Swords size={17} />Face selected <span id="selection-count">{selectedCardIds.length}/{needed}</span>
                 </button>
                 <button className="button button-danger" id="avoid-button" type="button"
                   disabled={game.avoidedLastRoom || !room.length} onClick={() => setGame(play(game, { type: 'avoid' }))}>
-                  Avoid room
+                  <SkipForward size={16} />Avoid room
                 </button>
               </div>
             )}
@@ -177,7 +174,6 @@ export default function App() {
                 Continue <span aria-hidden="true">→</span>
               </button>
             )}
-            <p className="room-hint" id="room-hint" aria-live="polite">{roomHint(game)}</p>
           </div>
           {gameOver && (
             <div className={loss ? 'game-result is-loss' : 'game-result'} id="game-result" role="status">
@@ -188,6 +184,7 @@ export default function App() {
         </section>
 
         <section className="log-section" aria-label="Action log">
+          <h2><ScrollText size={19} />Action log</h2>
           <ol className="action-log" id="action-log" aria-live="polite" aria-relevant="additions" aria-label="Action log">
             {game.log.map((entry, i) => (
               <Fragment key={i}>
@@ -203,7 +200,7 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <span>{saveError ? 'Autosave unavailable' : 'Progress saves automatically on this device.'}</span>
+        <span>{saveError ? 'Autosave unavailable' : 'Autosave on this device'}</span>
         {import.meta.env.PROD ? <OfflineStatus /> : (
           <span role="status">Development mode · Run <code>npm run pwa</code> for offline play</span>
         )}
@@ -222,16 +219,16 @@ export default function App() {
         <p className="rules-lead">Start with 20 health. Clear the dungeon to win.</p>
         <div className="rule-block">
           <h3>Room choices</h3>
-          <p>Select three of the four cards in any order, then choose <strong>Face selected</strong>. The unchosen card carries forward. Or avoid the room and put all four cards on the bottom of the deck. You can’t avoid twice in a row.</p>
+          <p>Pick three cards in the order you want to play them, then choose <strong>Face selected</strong>. The unchosen card carries forward. Or avoid the room and put all four cards on the bottom of the deck. You can’t avoid twice in a row.</p>
         </div>
         <div className="rule-block">
           <h3>Fight &amp; heal</h3>
-          <p>Monsters deal their value in damage bare-handed. With a weapon, damage is monster value minus weapon value (minimum 0). After a weapon defeats a monster, it can only fight monsters of equal or lower value. A new weapon replaces the old one.</p>
+          <p>Bare-handed, you take the full hit. A weapon reduces damage by its value. If it blocks all damage, it can only fight monsters of that strength or lower. A new weapon replaces the old one.</p>
           <p>Potions restore health up to 20. Only the first potion used in a room heals you.</p>
         </div>
         <div className="rule-block">
           <h3>Scoring</h3>
-          <p>Clear every monster to win; your score is your remaining health. If your health reaches zero, your score is the negative value of monsters left in the dungeon.</p>
+          <p>Clear the dungeon to win. Your score is your remaining health. If your health reaches zero, your score is the negative value of monsters left in the dungeon.</p>
         </div>
       </div>
       <div className="dialog-footer">

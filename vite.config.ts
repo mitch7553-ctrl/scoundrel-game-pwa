@@ -16,8 +16,8 @@ export default defineConfig({
         display: 'standalone',
         start_url: './',
         scope: './',
-        background_color: '#171716',
-        theme_color: '#171716',
+        background_color: '#101016',
+        theme_color: '#101016',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -27,7 +27,7 @@ export default defineConfig({
       workbox: {
         clientsClaim: true,
         // The plugin adds manifest icons and the manifest automatically.
-        globPatterns: ['index.html', 'assets/*.{css,js,png,jpg}'],
+        globPatterns: ['index.html', 'assets/*.{css,js,png,jpg,woff2}'],
         globIgnores: ['assets/deck.jpg'],
         // Public card files have stable names and need content revisions.
         dontCacheBustURLsMatching: /^assets\/index-[\w-]+\.(js|css)$/,
